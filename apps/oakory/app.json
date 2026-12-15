@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Oakory",
+    "slug": "oakory",
+    "version": "1.0.0",
+    "scheme": "oakory",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "com.oakory.shop" },
+    "android": {
+      "package": "com.oakory.shop",
+      "adaptiveIcon": {
+        "backgroundColor": "#285237",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": { "favicon": "./assets/favicon.png" },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        { "backgroundColor": "#FBF8F3", "image": "./assets/splash-icon.png", "imageWidth": 118 }
+      ]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}
