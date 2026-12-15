@@ -18,6 +18,49 @@ let order = recordings.map((_, index) => index);
 let stopAtEnd = false;
 let sleepAlarm, sleepUntil, noticeAlarm;
 let attempt = 0;
+let localAudio, download, requestedTime;
+
+// A static host may send the full M4A for a Range request. Keep streaming
+// normally, then use a seekable Blob if the listener asks for an unavailable
+// position. Share one fetch across a drag and discard it on track changes.
+async function seekTo(seconds) {
+  if (download) {
+    requestedTime = seconds;
+    updateProgress();
+    return;
+  }
+  if (localAudio || location.protocol === 'file:' ||
+      (audio.seekable.length && audio.seekable.end(audio.seekable.length - 1) >= seconds)) {
+    if (!audio.readyState) audio.preload = 'auto';
+    audio.currentTime = seconds;
+    updateProgress();
+    return;
+  }
+  const request = new AbortController();
+  download = request;
+  requestedTime = seconds;
+  updateProgress();
+  try {
+    const result = await fetch(audio.src, { signal: request.signal, cache: 'force-cache' });
+    if (!result.ok) throw Error('Track unavailable');
+    const blob = await result.blob();
+    if (request.signal.aborted) return;
+    const resume = !audio.paused;
+    localAudio = URL.createObjectURL(blob);
+    audio.src = localAudio;
+    audio.preload = 'auto';
+    audio.currentTime = requestedTime;
+    if (resume) play();
+  } catch (error) {
+    if (!request.signal.aborted) announce('Couldn’t skip ahead. Try again when the track loads.');
+  } finally {
+    if (download === request) {
+      download = null;
+      requestedTime = null;
+      updateProgress();
+    }
+  }
+}
 
 function announce(message) {
   clearTimeout(noticeAlarm);
@@ -52,15 +95,13 @@ function waveform(track) {
     slider.step = .1;
     slider.value = 0;
     slider.addEventListener('input', () => {
-      if (!audio.readyState) audio.preload = 'auto';
-      audio.currentTime = Number(slider.value);
-      updateProgress();
+      seekTo(Number(slider.value));
     });
     slider.addEventListener('keydown', event => {
       if (['ArrowRight','ArrowLeft'].includes(event.key)) {
         event.preventDefault();
-        audio.currentTime = Math.max(0,Math.min(track.duration, audio.currentTime + (event.key === 'ArrowRight' ? 5 : -5)));
-        updateProgress();
+        const target = (requestedTime ?? audio.currentTime) + (event.key === 'ArrowRight' ? 5 : -5);
+        seekTo(Math.max(0, Math.min(track.duration, target)));
       }
     });
     container.append(slider);
@@ -68,7 +109,7 @@ function waveform(track) {
 }
 
 function updateProgress() {
-  const time = audio.currentTime || 0;
+  const time = requestedTime ?? audio.currentTime;
   const duration = recordings[current].duration;
   for (const container of seekControls) {
     container.style.setProperty('--position', Math.min(time / duration * 100,100) + '%');
@@ -126,6 +167,11 @@ function toggle() {
   else audio.pause();
 }
 function select(index, start = true) {
+  download?.abort();
+  download = null;
+  requestedTime = null;
+  if (localAudio) URL.revokeObjectURL(localAudio);
+  localAudio = null;
   current = index;
   const track = recordings[index];
   if (audio.getAttribute('src') !== 'assets/audio/' + track.id + '.m4a') {

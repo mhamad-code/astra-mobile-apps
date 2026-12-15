@@ -1,6 +1,6 @@
 # Stillwave for the web
 
-Open [the landing page](dist/index.html) locally, or serve the contents of `dist` at your site root. There is no build step. Use a server with HTTP byte-range support for audio seeking. A local preview can be started from this folder with `npx serve dist`.
+Open [the landing page](dist/index.html) locally, or serve the contents of `dist` at your site root. There is no build step. On a server without byte-range support, the first seek loads a temporary copy of the current recording in browser memory. Switching tracks releases the copy. A local preview can be started from this folder with `npx serve dist`.
 
 ## The 3D phone
 
