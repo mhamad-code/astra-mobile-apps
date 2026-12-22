@@ -17,6 +17,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
+      - run: sed -i '/foojay/d' node_modules/@react-native/gradle-plugin/settings.gradle.kts
       - run: npx expo prebuild --platform android
       - run: ./gradlew assembleRelease
         working-directory: apps/stillwave/android
