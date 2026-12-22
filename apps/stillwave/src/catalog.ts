@@ -25,7 +25,12 @@ export const originals: Track[] = keys.map((key) => ({
   ...recordings[key],
 }))
 
+export function coverOf(track: Track) {
+  return track.art ? { uri: track.art } : artwork[track.cover]
+}
+
 export function source(track: Track) {
+  if (track.uri) return track.uri
   return track.file ? new File(Paths.document, track.file).uri : music[track.cover]
 }
 
@@ -45,7 +50,7 @@ export function readSession(): Session {
     const state: Session = JSON.parse(stored)
     // The iOS sandbox root can change after an update. Persist only file names.
     const imported = state.imported.filter((t) => t.file && new File(Paths.document, t.file).exists)
-    const library = new Set([...keys, ...imported.map((t) => t.id)])
+    const library = new Set([...keys, ...imported.map((t) => t.id), ...(state.device ?? []).map((t) => t.id)])
     const order = state.order.filter((key) => library.has(key))
     if (!order.length) order.push(...keys)
     return {

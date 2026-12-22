@@ -37,7 +37,7 @@ export default function Layout() {
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, animation: reduced ? 'fade' : 'default' }}>
           <Stack.Screen
-            name="index"
+            name="player"
             options={Platform.OS === 'ios' ? { statusBarStyle: 'dark' } : undefined}
           />
           <Stack.Screen name="library" options={sheet} />

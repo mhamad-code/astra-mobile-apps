@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { commit, usePlayer } from './player'
-import { artwork } from './catalog'
+import { coverOf } from './catalog'
 import { motion, size, water } from './theme'
 
 const MovingArt = createCSSAnimatedComponent(View)
@@ -22,6 +22,9 @@ const drift = {
   to: { transform: [{ scale: 1.045 }] },
 }
 const ease = cubicBezier(0.77, 0, 0.175, 1)
+
+const tinted = (c: string) =>
+  [0.55, 0, 0.72, 0.95, 1].map((a) => `rgba(${c},${a})`) as [string, string, ...string[]]
 
 export function Scene() {
   const { current, playing, move } = usePlayer()
@@ -74,7 +77,7 @@ export function Scene() {
             ]}
           >
             <Image
-              source={artwork[current.cover]}
+              source={coverOf(current)}
               style={styles.frame}
               contentFit="cover"
               contentPosition={{ top: '30%' }}
@@ -86,7 +89,7 @@ export function Scene() {
         <LinearGradient
           pointerEvents="none"
           style={styles.frame}
-          colors={[
+          colors={current.color ? tinted(current.color) : [
             water.clear,
             water.clear,
             short ? water.night : water.shade,

@@ -6,11 +6,15 @@ export type Track = {
   cover: 'still' | 'bloom' | 'drift' | 'moon'
   waveform?: number[]
   file?: string
+  uri?: string
+  art?: string
+  color?: string
 }
 
 export type Repeat = 'off' | 'all' | 'one'
 export type Session = {
   imported: Track[]
+  device?: Track[]
   order: string[]
   id: string
   likes: string[]

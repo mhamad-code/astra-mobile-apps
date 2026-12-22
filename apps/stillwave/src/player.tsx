@@ -12,6 +12,7 @@ import { setAudioModeAsync, useAudioPlayer, type AudioPlayer } from 'expo-audio'
 import * as Haptics from 'expo-haptics'
 import { File, Paths } from 'expo-file-system'
 import { Asset } from 'expo-asset'
+import { readArt } from '../modules/device-music'
 import { artwork, originals, readSession, saveSession, source } from './catalog'
 import { mixed, upcoming, playAfter, removeTrack, type Track, type Repeat } from './model'
 
@@ -24,7 +25,7 @@ export function commit() {
 }
 
 function nowPlaying(player: AudioPlayer, track: Track) {
-  const image = Asset.fromModule(artwork[track.cover])
+  const image = track.art ? { localUri: track.art, uri: track.art } : Asset.fromModule(artwork[track.cover])
   // Packaged Android drawables have resource names rather than URL schemes.
   const url = image.localUri ?? image.uri
   const details = { title: track.title, artist: track.artist }
@@ -44,12 +45,31 @@ function useTransport() {
   const playOnLoad = useRef(false)
   const saveError = useRef(false)
   const { id, order, likes, imported, shuffled, repeat } = session
-  const tracks = useMemo(() => [...originals, ...imported], [imported])
+  const device = useMemo(() => session.device ?? [], [session.device])
+  const tracks = useMemo(() => [...originals, ...imported, ...device], [imported, device])
   const items = useMemo(() => new Map(tracks.map((t) => [t.id, t])), [tracks])
   const current = items.get(id)!
   const next = upcoming(session).map((key) => items.get(key)!)
   const player = useAudioPlayer(source(current), { updateInterval: 200 })
 
+  useEffect(() => {
+    const { uri, id: key, art } = current
+    if (!uri || art) return
+    void readArt(uri).then((found) => {
+      if (found)
+        change((s) => ({ ...s, device: s.device?.map((t) => (t.id === key ? { ...t, ...found } : t)) }))
+    })
+  }, [current.id, current.art])
+  function setDevice(songs: Track[]) {
+    change((s) => {
+      const old = new Map((s.device ?? []).map((t) => [t.id, t]))
+      const list = songs.map((t) => ({ ...t, art: old.get(t.id)?.art, color: old.get(t.id)?.color }))
+      const keep = new Set([...originals, ...s.imported, ...list].map((t) => t.id))
+      const order = s.order.filter((key) => keep.has(key))
+      if (!order.length) order.push(originals[0].id)
+      return { ...s, device: list, order, id: keep.has(s.id) ? s.id : order[0] }
+    })
+  }
   useEffect(() => {
     void setAudioModeAsync({
       playsInSilentMode: true,
@@ -212,6 +232,8 @@ function useTransport() {
   return {
     player,
     current,
+    device,
+    setDevice,
     tracks,
     next,
     likes,

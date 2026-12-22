@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import {
   Platform,
@@ -14,7 +14,8 @@ import { SymbolView, type SFSymbol, type AndroidSymbol } from 'expo-symbols'
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
-import { artwork } from './catalog'
+import { coverOf } from './catalog'
+import { readArt } from '../modules/device-music'
 import { type Track } from './model'
 import { layout, motion, size, space, type, useTheme, water, white } from './theme'
 
@@ -147,9 +148,15 @@ export function Surface({
 }
 
 export function Cover({ track, side = size.thumb }: { track: Track; side?: number }) {
+  const [found, setFound] = useState<{ uri: string; art: string }>()
+  useEffect(() => {
+    const uri = track.uri
+    if (uri && !track.art) void readArt(uri).then((a) => a && setFound({ uri, art: a.art }))
+  }, [track.uri, track.art])
+  const art = found && found.uri === track.uri ? { uri: found.art } : coverOf(track)
   return (
     <Image
-      source={artwork[track.cover]}
+      source={art}
       style={{ width: side, height: side, borderRadius: size.radius }}
       contentFit="cover"
       contentPosition={{ top: '13%' }}
